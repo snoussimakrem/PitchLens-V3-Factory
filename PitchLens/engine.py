@@ -518,7 +518,7 @@ SLIDE FEEDBACK: Return exactly one concise feedback entry for every slide, inclu
 SCORING: 0-24 absent/contradictory; 25-49 assertion only; 50-74 coherent but material gaps; 75-89 specific, supported and connected; 90-100 unusually complete, consistent proof. Explain dimension score and confidence. Strong writing or a large market claim does not substitute for evidence. The real-deck calibration notes are lessons about structure and proof, not facts, benchmarks, or expected scores for this company."""
 
 
-def infer(messages):
+def infer(messages, *, json_mode=False):
     groq_key = os.getenv("GROQ_API_KEY", "").strip()
     if not groq_key:
         raise ReviewError(
@@ -539,7 +539,9 @@ def infer(messages):
                 "messages": messages,
                 "max_tokens": 12000 if provider == "Groq" else 6000,
                 "response_format": (
-                    {
+                    {"type": "json_object"}
+                    if json_mode
+                    else {
                         "type": "json_schema",
                         "json_schema": {
                             "name": "pitchlens_report",
@@ -633,24 +635,34 @@ def evaluate(state):
             ),
         ),
     ]
-    for n in (1, 2):
+    json_mode = False
+    for n in (1, 2, 3):
         try:
-            raw, model = infer(messages)
+            raw, model = infer(messages, json_mode=True) if json_mode else infer(messages)
         except ReviewError as error:
-            # Groq can reject a structured response before returning content.
-            # Give schema mismatches the same single repair attempt as local
-            # validation failures.
-            if n == 2 or "Generated JSON does not match the expected schema" not in str(error):
+            if "Generated JSON does not match the expected schema" not in str(error):
                 raise
+            if json_mode or n == 3:
+                raise
+            # Some Groq schema responses fail provider-side validation before
+            # content reaches our local Pydantic validator. Retry as JSON, then
+            # validate and repair against the authoritative local model.
+            json_mode = True
+            messages.append(
+                dict(
+                    role="system",
+                    content="Output JSON matching this schema exactly; every listed property is required: "
+                    + json.dumps(Report.model_json_schema()),
+                )
+            )
             messages.append(
                 dict(
                     role="user",
                     content=(
                         "The provider rejected the generated JSON: "
                         + str(error)
-                        + " Regenerate the complete report and correct this exact schema error. Include every "
-                        "top-level property and every nested property, including empty arrays such as "
-                        "counter_evidence: []. Keep the output concise enough to include the complete report."
+                        + " Regenerate the complete JSON object and include every required field, including "
+                        "empty arrays. Keep the output concise enough to include the complete report."
                     ),
                 )
             )
@@ -658,6 +670,8 @@ def evaluate(state):
         try:
             return dict(report=validate(raw, slides), model=model, attempts=n)
         except (ValueError, ValidationError) as error:
+            if n == 3:
+                break
             messages.append(
                 dict(
                     role="user",
@@ -670,7 +684,7 @@ def evaluate(state):
                 )
             )
     raise ReviewError(
-        "Could not validate the model output or slide quotes after two attempts. No unverified report was shown."
+        "Could not validate the model output or slide quotes after three attempts. No unverified report was shown."
     )
 
 
