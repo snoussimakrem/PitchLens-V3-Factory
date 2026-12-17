@@ -1,4 +1,5 @@
 import io, os, re, zipfile
+import logging
 from threading import Lock, BoundedSemaphore
 import pymupdf
 from pptx import Presentation
@@ -9,10 +10,15 @@ from pydantic import BaseModel, Field
 from engine import ROOT, graph, ReviewError, clean, validate, retrieve, aggregate, scorecard
 from extraction import pdf_page_text, pptx_slide_text
 
-load_dotenv(ROOT / ".env")
+if not os.getenv("VERCEL"):
+    from dotenv import load_dotenv
+
+    load_dotenv(ROOT / ".env")
 app = FastAPI(title="PitchLens")
+logger = logging.getLogger(__name__)
 pdf_lock = Lock()
 slot = BoundedSemaphore(2)
+MAX_UPLOAD_BYTES = 4 * 1024 * 1024
 
 
 def check(slides):
@@ -32,8 +38,8 @@ def normalize_slide(text):
 
 
 def extract(name, data):
-    if len(data) > 10_000_000:
-        raise HTTPException(413, "Maximum upload size is 10 MB.")
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(413, "Maximum upload size is 4 MB.")
     try:
         if name.endswith(".pdf"):
             with pdf_lock, pymupdf.open(stream=data, filetype="pdf") as doc:
@@ -78,7 +84,7 @@ def status():
 @app.post("/api/extract")
 def upload(file: UploadFile):
     return dict(
-        slides=extract((file.filename or "").lower(), file.file.read(10_000_001))
+        slides=extract((file.filename or "").lower(), file.file.read(MAX_UPLOAD_BYTES + 1))
     )
 
 
@@ -95,6 +101,9 @@ def review(deck: Deck):
         return graph.invoke({"slides": slides})
     except ReviewError as e:
         raise HTTPException(503, str(e))
+    except Exception:
+        logger.exception("Unexpected error while reviewing a deck")
+        raise HTTPException(503, "The review could not be completed. Please retry.") from None
     finally:
         slot.release()
 

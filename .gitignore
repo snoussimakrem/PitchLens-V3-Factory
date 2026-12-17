@@ -1,10 +1,23 @@
+# Secrets and local configuration
 .env
 .env.*
 !.env.example
+!PitchLens/.env.example
+
+# Python environments and generated files
 .venv/
 venv/
 __pycache__/
-node_modules/
+*.py[cod]
 .pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# JavaScript dependencies and local deployment state
+node_modules/
+.vercel/
+
+# Local evaluation output and logs
 runs/
 *.log

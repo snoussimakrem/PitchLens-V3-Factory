@@ -339,7 +339,7 @@ function App() {
                 }}
               />
               <b>↑ &nbsp; Choose a file or drop it here</b>
-              <span>PDF, PPTX or TXT · 10 MB maximum</span>
+              <span>PDF, PPTX or TXT · 4 MB maximum</span>
             </label>
             <p>
               Or paste text with <code>---</code> on its own line between
@@ -410,7 +410,7 @@ function App() {
               <p>
                 {configured
                   ? `${provider} direct API. Up to two requests per review. Free tier limits and availability vary.`
-                  : "Add GROQ_API_KEY or OPENROUTER_API_KEY to the server’s .env file and restart. Groq is used when both are configured."}
+                  : "Set GROQ_API_KEY or OPENROUTER_API_KEY in the server environment (or local .env) and restart or redeploy. Groq is used when both are configured."}
               </p>
             </article>
           </div>

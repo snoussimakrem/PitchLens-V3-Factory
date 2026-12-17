@@ -31,7 +31,7 @@ def test_formats(case, ext):
         ("x.exe", b"", 415),
         ("empty.txt", b"  ", 422),
         ("invalid.txt", b"\xff", 422),
-        ("big.pdf", b"0" * 10000001, 413),
+        ("big.pdf", b"0" * (4 * 1024 * 1024 + 1), 413),
     ],
 )
 def test_bad(name, data, code):
@@ -180,3 +180,13 @@ def test_provider_timeout(monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "fake-key")
     monkeypatch.setattr(engine.httpx, "post", timeout)
     assert post(["hello"]).status_code == 503
+
+
+def test_unexpected_review_error(monkeypatch):
+    def fail(_):
+        raise RuntimeError("private detail")
+
+    monkeypatch.setattr(app.graph, "invoke", fail)
+    response = post(["hello"])
+    assert response.status_code == 503
+    assert "private detail" not in response.text

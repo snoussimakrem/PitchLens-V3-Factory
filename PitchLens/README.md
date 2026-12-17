@@ -16,7 +16,7 @@ Visit http://127.0.0.1:8000. The first run installs Python dependencies and crea
 For Windows PowerShell use the following commands, editing .env before starting the server.
 
     py -3.12 -m venv .venv
-    .\.venv\Scripts\python -m pip install -r requirements.txt
+    .\.venv\Scripts\python -m pip install -r requirements-dev.txt
     if (!(Test-Path .env)) { Copy-Item .env.example .env }
     notepad .env
     .\.venv\Scripts\python -m uvicorn app:app --host 127.0.0.1 --port 8000
@@ -28,9 +28,19 @@ Alternatively run docker compose up --build. Recreate the container after editin
 1. Upload examples/sample.pdf. Check that slide 6 reports two payments. The upload goes to your local server. AI analysis requires pressing Analyze.
 2. Inspect the three findings pairs and open their citations. Download JSON or print to PDF.
 3. Repeat with examples/forecast.pptx. Here all eight payments are predictions. A model describing achieved revenue is wrong, even if it gives a plausible score.
-4. Try a new deck. Fix any omitted chart data in the editor. Keep --- on its own line between slides. Limits are 10 MB, 40 slides and 30,000 characters. Image-only decks require external OCR. Speaker notes, visuals and layout are not evaluated.
+4. Try a new deck. Fix any omitted chart data in the editor. Keep --- on its own line between slides. Uploads are limited to 4 MB, 40 slides and 30,000 characters. Image-only decks require external OCR. Speaker notes, visuals and layout are not evaluated.
 
 The examples are authored references, never substituted for model output. With no key you can extract files and view examples. Groq uses `openai/gpt-oss-20b`; OpenRouter uses `openrouter/free`. Free model supply, JSON support and quota vary. If rate limited, wait. Invalid evidence gets one regeneration, then a visible failure. See [Groq's rate limits](https://console.groq.com/docs/rate-limits) and [OpenRouter's free router](https://openrouter.ai/docs/guides/routing/routers/free-router).
+
+## Deploy to Vercel Hobby
+
+The project is configured for Vercel's native Python runtime. In Vercel, import the repository and set **Root Directory** to `PitchLens`. Keep the build command from `vercel.json` (`cd web && npm ci && npm run build`); it compiles the React app into `static/` before the Python runtime packages FastAPI. FastAPI serves the UI and existing `/api/...` routes, so the frontend keeps its relative API URLs. The generated static files can be served from Vercel's CDN.
+
+In **Project Settings → Environment Variables**, add `GROQ_API_KEY` for Production (and any Preview/Development scopes you use). Add `OPENROUTER_API_KEY` only if you want the existing fallback provider. These are server-side variables; never add a key to `web/`, `static/`, or a `VITE_`/`NEXT_PUBLIC_` variable. Redeploy after changing environment variables. Groq is chosen when both keys are configured.
+
+Uploads are capped at 4 MiB to stay below Vercel Functions' 4.5 MB request-body limit. The FastAPI function has a 60-second maximum duration, and each provider request has a 24-second timeout. A review can make a second provider request if the first response fails validation. Qdrant remains in-memory and is recreated as needed; no deck or review data is persisted between function invocations. Keep Vercel's Python 3.12 runtime selected (declared in `.python-version`).
+
+For a local production-build check, run `cd web && npm ci && npm run build`, then from `PitchLens` run `.venv/bin/python -m compileall -q .`. To deploy later, connect the repository in Vercel or use the Vercel CLI after setting the project root and server-side environment variables. Nothing in this repository deploys or pushes automatically.
 
 ## Architecture and decisions
 
@@ -54,7 +64,7 @@ The first command sends two fictional decks. The second sends seven. Each can us
 
 ## Development
 
-    .venv/bin/python -m pip install pytest playwright
+    .venv/bin/python -m pip install -r requirements-dev.txt pytest playwright
     .venv/bin/python -m pytest -q
     .venv/bin/python -m playwright install chromium
     .venv/bin/python tests/simulated.py

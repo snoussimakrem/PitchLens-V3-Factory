@@ -519,7 +519,7 @@ def infer(messages):
                 "max_tokens": 6000,
                 "response_format": {"type": "json_object"},
             },
-            timeout=100,
+            timeout=httpx.Timeout(24.0, connect=5.0),
         )
         if res.status_code == 429:
             raise ReviewError(
