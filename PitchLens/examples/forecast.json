@@ -1,0 +1,58 @@
+{
+  "problem": "Independent pharmacies report weekly stockouts despite manual checks.",
+  "solution": "Predict shortages from sales history and draft orders for approval.",
+  "causal_link": "Earlier orders could prevent a stockout if the supplier can deliver in time. The pilot does not quantify avoided shortages.",
+  "payment": "forecast",
+  "clarity": {
+    "score": 73,
+    "strength": {
+      "slide": 3,
+      "quote": "drafts purchase orders for pharmacist approval",
+      "reason": "The buyer can see where human oversight enters.",
+      "action": "Keep this phrase in the opening demo."
+    },
+    "weakness": {
+      "slide": 4,
+      "quote": "Our AI optimizes everything. It save time.",
+      "reason": "The universal claim is vague and the verb disagrees with its subject.",
+      "action": "Replace both sentences with \u201cReStock drafts replenishment orders for pharmacist review.\u201d"
+    },
+    "risk": "A buyer could incorrectly infer that orders are placed automatically."
+  },
+  "story": {
+    "score": 49,
+    "strength": {
+      "slide": 2,
+      "quote": "12 of 20 pharmacists",
+      "reason": "A local interview count introduces the problem before the product.",
+      "action": "Follow the interviews with one concrete reorder example."
+    },
+    "weakness": {
+      "slide": 7,
+      "quote": "hire two engineers",
+      "reason": "The narrative jumps from a pilot to hiring. Team, distribution and market size are missing.",
+      "action": "Before the ask, show who sells to pharmacies and the milestone this hire unlocks."
+    },
+    "risk": "Hiring may increase costs before the founders have a repeatable sales channel."
+  },
+  "fit": {
+    "score": 45,
+    "strength": {
+      "slide": 6,
+      "quote": "Eight pharmacies tried the product",
+      "reason": "The trial signals interest. No payment is reported.",
+      "action": "Ask trial sites for a paid commitment."
+    },
+    "weakness": {
+      "slide": 5,
+      "quote": "expand across North Africa",
+      "reason": "Local interviews cannot establish regional demand or forecast accuracy.",
+      "action": "Compare stockout rates before and after deployment at matched sites."
+    },
+    "risk": "Supplier delays may dominate forecasting errors."
+  },
+  "questions": [
+    "Has any pilot pharmacy paid an invoice?",
+    "How many stockouts were prevented after controlling for supplier delays?"
+  ]
+}

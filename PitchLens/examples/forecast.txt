@@ -1,0 +1,13 @@
+ReStock | Inventory for independent pharmacies
+---
+In Tunis, 12 of 20 pharmacists we interviewed reported weekly stockouts despite manual checks.
+---
+ReStock predicts shortages from sales history and drafts purchase orders for pharmacist approval.
+---
+Our AI optimizes everything. It save time.
+---
+We charge 90 TND per location per month. We plan to expand across North Africa.
+---
+Eight pharmacies tried the product for four weeks. We expect all eight to pay next month.
+---
+We seek 300,000 TND to hire two engineers.
