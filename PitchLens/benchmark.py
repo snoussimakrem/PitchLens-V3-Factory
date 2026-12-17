@@ -124,8 +124,8 @@ if __name__ == "__main__":
     parser.add_argument("--full", action="store_true")
     parser.add_argument("--repeat", type=int, choices=range(1, 6), default=1)
     args = parser.parse_args()
-    if not os.getenv("OPENROUTER_API_KEY", "").strip():
-        parser.error("Set OPENROUTER_API_KEY in .env first.")
+    if not os.getenv("GROQ_API_KEY", "").strip():
+        parser.error("Set GROQ_API_KEY in .env first.")
     output = Path("runs") / str(time.time_ns())
     print("Writing results to", output)
     raise SystemExit(0 if run(args.full, args.repeat, output) else 1)

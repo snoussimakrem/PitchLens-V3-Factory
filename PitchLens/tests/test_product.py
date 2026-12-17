@@ -182,11 +182,47 @@ def test_provider_timeout(monkeypatch):
     assert post(["hello"]).status_code == 503
 
 
+def test_groq_uses_strict_report_schema(monkeypatch):
+    captured = {}
+
+    def fake(url, headers, json, timeout):
+        captured.update(json)
+        return httpx.Response(
+            200,
+            json={"model": "simulated", "choices": [{"message": {"content": "{}"}}]},
+            request=httpx.Request("POST", url),
+        )
+
+    monkeypatch.setenv("GROQ_API_KEY", "fake-key")
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    monkeypatch.setattr(engine.httpx, "post", fake)
+    engine.infer([])
+    response_format = captured["response_format"]
+    assert response_format["type"] == "json_schema"
+    assert response_format["json_schema"]["strict"] is True
+    assert captured["max_tokens"] == 12000
+
+    def check_objects(schema):
+        if isinstance(schema, list):
+            for item in schema:
+                check_objects(item)
+        elif isinstance(schema, dict):
+            if schema.get("type") == "object":
+                assert schema["additionalProperties"] is False
+                assert set(schema["required"]) == set(schema.get("properties", {}))
+            for child in schema.values():
+                check_objects(child)
+
+    check_objects(response_format["json_schema"]["schema"])
+
 def test_unexpected_review_error(monkeypatch):
     def fail(_):
         raise RuntimeError("private detail")
 
-    monkeypatch.setattr(app.graph, "invoke", fail)
+    class BrokenGraph:
+        invoke = staticmethod(fail)
+
+    monkeypatch.setattr(app, "graph", BrokenGraph())
     response = post(["hello"])
     assert response.status_code == 503
     assert "private detail" not in response.text

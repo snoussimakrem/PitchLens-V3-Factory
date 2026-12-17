@@ -18,8 +18,18 @@ const sectionNames = {
   ask: "Funding ask",
 };
 async function api(path, options) {
-  const res = await fetch("/api/" + path, options);
-  const data = await res.json();
+  let res;
+  try {
+    res = await fetch("/api/" + path, options);
+  } catch {
+    throw Error("Could not reach the PitchLens server. Check your connection and try again.");
+  }
+  let data;
+  try {
+    data = await res.json();
+  } catch {
+    throw Error("The server returned an unreadable response. Check the 4 MB upload limit and try again.");
+  }
   if (!res.ok)
     throw Error(
       typeof data.detail === "string"
@@ -287,6 +297,10 @@ function App() {
   }
   function upload(file) {
     if (!file || busy) return;
+    if (file.size > 4 * 1024 * 1024) {
+      fail("This file is over the 4 MB upload limit. Choose a smaller file or paste the slide text.");
+      return;
+    }
     const body = new FormData();
     body.append("file", file);
     run("Reading slides…", () => api("extract", { method: "POST", body }));
@@ -385,32 +399,12 @@ function App() {
             {error && <aside role="alert">{error}</aside>}
           </fieldset>
           <div>
-            <article className="dark">
-              <small>GUIDED COMPARISON</small>
-              <h3>Payment or promise?</h3>
-              <p>
-                Two fictional pharmacy pitches. One sentence changes the
-                evidence on slide 6.
-              </p>
-              {["sample", "forecast"].map((c, i) => (
-                <button
-                  disabled={!!busy}
-                  key={c}
-                  onClick={() =>
-                    run("Opening example…", () => api("example/" + c))
-                  }
-                >
-                  {i ? "B · Expected sales" : "A · Two paying sites"} <b>↗</b>
-                </button>
-              ))}
-              <p>Prepared reviews · No API calls</p>
-            </article>
             <article>
-              <small>FREE INFERENCE</small>
+              <small>AI ANALYSIS</small>
               <p>
                 {configured
-                  ? `${provider} direct API. Up to two requests per review. Free tier limits and availability vary.`
-                  : "Set GROQ_API_KEY or OPENROUTER_API_KEY in the server environment (or local .env) and restart or redeploy. Groq is used when both are configured."}
+                  ? `${provider} key configured on the server.`
+                  : "Configure GROQ_API_KEY in the server environment to analyze a deck."}
               </p>
             </article>
           </div>

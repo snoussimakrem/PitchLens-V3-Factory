@@ -123,6 +123,34 @@ class Report(BaseModel):
     overall_confidence: Literal["low", "medium", "high"]
 
 
+def groq_report_schema():
+    """Build Groq's strict-schema subset; Pydantic still enforces value limits."""
+    supported = {
+        "$defs", "$ref", "type", "properties", "required", "items",
+        "enum", "anyOf", "additionalProperties", "description",
+    }
+    schema = Report.model_json_schema()
+
+    def normalize(node):
+        if isinstance(node, list):
+            return [normalize(item) for item in node]
+        if not isinstance(node, dict):
+            return node
+        result = {}
+        for key, value in node.items():
+            if key in ("$defs", "properties") and isinstance(value, dict):
+                result[key] = {name: normalize(child) for name, child in value.items()}
+            elif key in supported:
+                result[key] = normalize(value)
+        if result.get("type") == "object":
+            properties = result.get("properties", {})
+            result["required"] = list(properties)
+            result["additionalProperties"] = False
+        return result
+
+    return normalize(schema)
+
+
 WEIGHTS = {"clarity": 25, "story": 30, "fit": 45}
 
 
@@ -490,25 +518,16 @@ SCORING: 0-24 absent/contradictory; 25-49 assertion only; 50-74 coherent but mat
 
 def infer(messages):
     groq_key = os.getenv("GROQ_API_KEY", "").strip()
-    openrouter_key = os.getenv("OPENROUTER_API_KEY", "").strip()
-    if groq_key:
-        provider, token, url, model = (
-            "Groq",
-            groq_key,
-            "https://api.groq.com/openai/v1/chat/completions",
-            "openai/gpt-oss-20b",
-        )
-    elif openrouter_key:
-        provider, token, url, model = (
-            "OpenRouter",
-            openrouter_key,
-            "https://openrouter.ai/api/v1/chat/completions",
-            "openrouter/free",
-        )
-    else:
+    if not groq_key:
         raise ReviewError(
-            "Add GROQ_API_KEY or OPENROUTER_API_KEY to .env and restart. Examples work without a key."
+            "Add GROQ_API_KEY to the server environment. Prepared examples work without a key."
         )
+    provider, token, url, model = (
+        "Groq",
+        groq_key,
+        "https://api.groq.com/openai/v1/chat/completions",
+        "openai/gpt-oss-20b",
+    )
     try:
         res = httpx.post(
             url,
@@ -516,8 +535,19 @@ def infer(messages):
             json={
                 "model": model,
                 "messages": messages,
-                "max_tokens": 6000,
-                "response_format": {"type": "json_object"},
+                "max_tokens": 12000 if provider == "Groq" else 6000,
+                "response_format": (
+                    {
+                        "type": "json_schema",
+                        "json_schema": {
+                            "name": "pitchlens_report",
+                            "strict": True,
+                            "schema": groq_report_schema(),
+                        },
+                    }
+                    if provider == "Groq"
+                    else {"type": "json_object"}
+                ),
             },
             timeout=httpx.Timeout(24.0, connect=5.0),
         )
@@ -584,8 +614,7 @@ def evaluate(state):
         dict(
             role="system",
             content=SYSTEM
-            + "\nSchema: "
-            + json.dumps(Report.model_json_schema())
+            + ("" if os.getenv("GROQ_API_KEY", "").strip() else "\nSchema: " + json.dumps(Report.model_json_schema()))
             + "\nScoring weights: "
             + json.dumps(WEIGHTS)
             + "\nCalibration: "

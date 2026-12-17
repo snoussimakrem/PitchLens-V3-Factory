@@ -1,4 +1,4 @@
-"""Isolated browser integration check. Never contacts OpenRouter."""
+"""Isolated browser integration check. Never contacts Groq."""
 
 import json, os, sys, threading, time
 from pathlib import Path
@@ -17,7 +17,7 @@ def simulated(messages):
 
 if __name__ == "__main__":
     engine.infer = simulated
-    os.environ["OPENROUTER_API_KEY"] = "test-only"
+    os.environ["GROQ_API_KEY"] = "test-only"
     server = uvicorn.Server(
         uvicorn.Config(app, host="127.0.0.1", port=0, log_level="error")
     )

@@ -41,8 +41,7 @@ i {
 }
 em,
 span,
-fieldset p,
-.dark p {
+fieldset p {
   font: normal 13px/1.6 system-ui;
   color: #546966;
 }
@@ -157,35 +156,18 @@ button:disabled {
 .primary:hover {
   background: #084e42;
 }
-.dark,
 .summary {
   background: #103e37;
   color: white;
 }
-.dark small,
 .grade b {
   color: #c8f492;
 }
-.dark h3 {
-  margin-top: 22px;
-  font: 32px Georgia;
-}
-.dark p,
 .summary span {
   color: #d3e7dc;
 }
-.dark button {
-  width: 100%;
-  text-align: left;
-  margin: 6px 0;
-  padding: 16px;
-}
-.dark button b,
 .meter strong {
   float: right;
-}
-.dark p:last-child {
-  margin-bottom: 0;
 }
 #report {
   padding: 26px 0;

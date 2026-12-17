@@ -3,7 +3,6 @@ import logging
 from threading import Lock, BoundedSemaphore
 import pymupdf
 from pptx import Presentation
-from dotenv import load_dotenv
 from fastapi import FastAPI, UploadFile, HTTPException
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -71,13 +70,7 @@ def extract(name, data):
 
 @app.get("/api/status")
 def status():
-    provider = (
-        "Groq"
-        if os.getenv("GROQ_API_KEY", "").strip()
-        else "OpenRouter"
-        if os.getenv("OPENROUTER_API_KEY", "").strip()
-        else ""
-    )
+    provider = "Groq" if os.getenv("GROQ_API_KEY", "").strip() else ""
     return {"configured": bool(provider), "provider": provider}
 
 
